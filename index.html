@@ -1,0 +1,1017 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Маріо Бета</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    background: #171717;
+    color: white;
+    font-family: Arial, sans-serif;
+    height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+#game-container {
+    position: relative;
+    width: min(100vw, 900px);
+    aspect-ratio: 16 / 9;
+    max-height: 100dvh;
+    background: #5c94fc;
+    border: 2px solid white;
+    overflow: hidden;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+#menu-screen, #message-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: rgba(0,0,0,0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 12px;
+    overflow-y: auto;
+}
+
+h1 {
+    color: #ffce00;
+    font-size: clamp(25px, 6vw, 43px);
+    margin: 5px;
+    text-shadow: 3px 3px #d9381e;
+}
+
+h2 {
+    color: #ffce00;
+    margin: 8px;
+}
+
+p {
+    margin: 7px;
+    font-size: clamp(12px, 2.5vw, 16px);
+}
+
+button, select {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+button {
+    background: #e52521;
+    color: white;
+    cursor: pointer;
+}
+
+button:active {
+    transform: scale(.95);
+}
+
+button:disabled {
+    background: #555;
+    color: #aaa;
+}
+
+select {
+    background: white;
+    color: #222;
+}
+
+#preview {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border: 2px solid white;
+    vertical-align: middle;
+    margin-left: 8px;
+}
+
+.level-buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px;
+}
+
+#hud {
+    position: absolute;
+    z-index: 5;
+    top: 8px;
+    left: 10px;
+    right: 10px;
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    font-size: clamp(12px, 2.5vw, 18px);
+    text-shadow: 2px 2px 3px black;
+    pointer-events: none;
+}
+
+#hud button {
+    pointer-events: auto;
+    padding: 7px 12px;
+    font-size: 13px;
+}
+
+#mobile-controls {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    right: 10px;
+    display: none;
+    justify-content: space-between;
+    z-index: 20;
+    pointer-events: none;
+}
+
+.control-group {
+    display: flex;
+    gap: 8px;
+}
+
+#mobile-controls button {
+    width: 58px;
+    height: 55px;
+    font-size: 25px;
+    padding: 0;
+    background: rgba(0,0,0,.65);
+    border: 2px solid white;
+    touch-action: none;
+    user-select: none;
+    pointer-events: auto;
+}
+
+#message-screen {
+    z-index: 15;
+    display: none;
+}
+
+#message-screen button {
+    margin: 5px;
+}
+
+.small-text {
+    color: #ccc;
+    font-size: 12px;
+}
+
+@media (pointer: coarse) {
+    #mobile-controls {
+        display: flex;
+    }
+
+    #game-container {
+        border: none;
+        width: 100vw;
+    }
+
+    #menu-screen {
+        padding-bottom: 75px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="game-container">
+
+<canvas id="gameCanvas" width="800" height="450"></canvas>
+
+<div id="hud">
+    <span id="level-title">Рівень 1</span>
+    <button onclick="showMenu()">МЕНЮ</button>
+</div>
+
+<div id="menu-screen">
+
+    <h1>МАРІО БЕТА</h1>
+
+    <p>Допоможи герою пройти всі три рівні!</p>
+    <p>Керування: ◀ ▶ та ▲</p>
+
+    <h3>Обери колір героя:</h3>
+
+    <div>
+        <select id="player-color">
+            <option value="#e84118">🔴 Червоний</option>
+            <option value="#3498db">🔵 Синій</option>
+            <option value="#2ecc71">🟢 Зелений</option>
+            <option value="#f1c40f">🟡 Жовтий</option>
+            <option value="#9b59b6">🟣 Фіолетовий</option>
+            <option value="#ffffff">⚪ Білий</option>
+            <option value="#ff69b4">🩷 Рожевий</option>
+        </select>
+        <span id="preview"></span>
+    </div>
+
+    <p>Обери рівень:</p>
+
+    <div class="level-buttons">
+        <button id="level1" onclick="startGame(1)">Рівень 1</button>
+        <button id="level2" onclick="startGame(2)">🔒 Рівень 2</button>
+        <button id="level3" onclick="startGame(3)">🔒 Рівень 3</button>
+    </div>
+
+    <p id="progress-text"></p>
+
+    <p class="small-text">
+        Пройди рівень, щоб відкрити наступний!
+    </p>
+
+</div>
+
+<div id="message-screen">
+    <h1 id="message-title">Молодець!</h1>
+    <p id="message-text"></p>
+    <div id="message-buttons"></div>
+</div>
+
+<div id="mobile-controls">
+    <div class="control-group">
+        <button id="left">◀</button>
+        <button id="right">▶</button>
+    </div>
+    <button id="jump">▲</button>
+</div>
+
+</div>
+
+<script>
+
+// =====================================
+// НАЛАШТУВАННЯ
+// =====================================
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const menu = document.getElementById("menu-screen");
+const hud = document.getElementById("hud");
+const message = document.getElementById("message-screen");
+
+let currentLevel = 1;
+let unlockedLevel = 1;
+let gameRunning = false;
+let keys = {};
+let jumpPressed = false;
+let activeLevelData = null;
+
+const GRAVITY = 0.6;
+const MAX_FALL = 13;
+
+try {
+    unlockedLevel = Math.max(
+        1,
+        Math.min(3, Number(localStorage.getItem("marioUnlocked")) || 1)
+    );
+} catch(e) {
+    unlockedLevel = 1;
+}
+
+// =====================================
+// ГЕРОЙ
+// =====================================
+
+const player = {
+    x: 40,
+    y: 300,
+    width: 30,
+    height: 40,
+    vx: 0,
+    vy: 0,
+    speed: 4.5,
+    jumpPower: -12,
+    grounded: false,
+    color: "#e84118",
+    platform: null
+};
+
+document.getElementById("player-color").addEventListener("change", function() {
+    player.color = this.value;
+    document.getElementById("preview").style.backgroundColor = this.value;
+});
+
+document.getElementById("preview").style.backgroundColor = player.color;
+
+// =====================================
+// РІВНІ
+// =====================================
+
+const levels = {
+
+1: {
+    bg: "#5c94fc",
+
+    platforms: [
+        {x:0,y:400,w:800,h:50},
+        {x:170,y:320,w:120,h:18},
+        {x:350,y:250,w:120,h:18},
+        {x:540,y:180,w:120,h:18},
+        {x:680,y:130,w:100,h:18}
+    ],
+
+    spikes: [],
+
+    enemies: [
+        {x:300,y:370,w:30,h:30,vx:1.8,minX:250,maxX:480}
+    ],
+
+    goal: {x:735,y:80,w:25,h:50}
+},
+
+2: {
+    bg: "#3b4d6b",
+
+    platforms: [
+        {x:0,y:400,w:240,h:50},
+        {x:300,y:340,w:120,h:18},
+        {x:470,y:280,w:120,h:18},
+        {x:650,y:220,w:150,h:18}
+    ],
+
+    spikes: [
+        {x:150,y:380,w:45,h:20},
+        {x:480,y:260,w:45,h:20}
+    ],
+
+    enemies: [
+        {x:680,y:190,w:30,h:30,vx:1.8,minX:660,maxX:770}
+    ],
+
+    goal: {x:755,y:170,w:25,h:50}
+},
+
+3: {
+    bg: "#2c1e38",
+
+    platforms: [
+        {x:0,y:400,w:150,h:50},
+        {x:190,y:330,w:100,h:18,type:"moving",vx:2,minX:170,maxX:350},
+        {x:390,y:260,w:100,h:18,type:"moving",vx:2.3,minX:370,maxX:560},
+        {x:590,y:190,w:100,h:18,type:"moving",vx:2,minX:570,maxX:730},
+        {x:700,y:120,w:100,h:18}
+    ],
+
+    spikes: [],
+
+    enemies: [
+        {x:710,y:90,w:30,h:30,vx:1.5,minX:700,maxX:770}
+    ],
+
+    goal: {x:755,y:70,w:25,h:50}
+}
+
+};
+
+// =====================================
+// МЕНЮ РІВНІВ
+// =====================================
+
+function updateLevelButtons() {
+
+    for(let i = 1; i <= 3; i++) {
+
+        const button = document.getElementById("level" + i);
+
+        button.disabled = i > unlockedLevel;
+
+        button.textContent = i > unlockedLevel
+            ? "🔒 Рівень " + i
+            : "Рівень " + i;
+    }
+
+    document.getElementById("progress-text").textContent =
+        unlockedLevel === 3
+        ? "Всі рівні відкриті! 🎉"
+        : "Відкритий рівень: " + unlockedLevel;
+}
+
+// =====================================
+// ПОЧАТОК ГРИ
+// =====================================
+
+function startGame(level) {
+
+    if(level < 1 || level > 3 || level > unlockedLevel) return;
+
+    currentLevel = level;
+
+    menu.style.display = "none";
+    message.style.display = "none";
+    hud.style.display = "flex";
+
+    document.getElementById("level-title").textContent =
+        "Рівень " + level;
+
+    resetLevel();
+
+    gameRunning = true;
+
+    requestAnimationFrame(gameLoop);
+}
+
+// =====================================
+// СКИДАННЯ РІВНЯ
+// =====================================
+
+function resetLevel() {
+
+    activeLevelData = JSON.parse(JSON.stringify(levels[currentLevel]));
+
+    player.x = 40;
+    player.y = 300;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = false;
+    player.platform = null;
+
+    keys = {};
+    jumpPressed = false;
+
+    draw();
+}
+
+// =====================================
+// ПОВТОРЕННЯ РІВНЯ
+// =====================================
+
+function loseLife() {
+
+    if(!gameRunning) return;
+
+    resetLevel();
+}
+
+// =====================================
+// ПОВЕРНЕННЯ В МЕНЮ
+// =====================================
+
+function showMenu() {
+
+    gameRunning = false;
+
+    keys = {};
+    jumpPressed = false;
+
+    menu.style.display = "flex";
+    message.style.display = "none";
+    hud.style.display = "none";
+
+    updateLevelButtons();
+}
+
+// =====================================
+// ПОВІДОМЛЕННЯ
+// =====================================
+
+function showMessage(title, text, buttons) {
+
+    gameRunning = false;
+
+    document.getElementById("message-title").textContent = title;
+    document.getElementById("message-text").textContent = text;
+
+    const container = document.getElementById("message-buttons");
+
+    container.innerHTML = "";
+
+    buttons.forEach(item => {
+
+        const button = document.createElement("button");
+
+        button.textContent = item.text;
+        button.onclick = item.action;
+
+        container.appendChild(button);
+    });
+
+    message.style.display = "flex";
+}
+
+// =====================================
+// ЗАВЕРШЕННЯ РІВНЯ
+// =====================================
+
+function completeLevel() {
+
+    if(!gameRunning) return;
+
+    gameRunning = false;
+
+    if(currentLevel < 3) {
+
+        unlockedLevel = Math.max(unlockedLevel, currentLevel + 1);
+
+        try {
+            localStorage.setItem("marioUnlocked", unlockedLevel);
+        } catch(e) {}
+
+        updateLevelButtons();
+
+        showMessage(
+            "🎉 Рівень пройдено!",
+            "Ти відкрив наступний рівень!",
+            [
+                {
+                    text: "➡️ Наступний рівень",
+                    action: function() {
+                        startGame(currentLevel + 1);
+                    }
+                },
+                {
+                    text: "🏠 Меню",
+                    action: showMenu
+                }
+            ]
+        );
+
+    } else {
+
+        unlockedLevel = 3;
+
+        try {
+            localStorage.setItem("marioUnlocked", 3);
+        } catch(e) {}
+
+        updateLevelButtons();
+
+        showMessage(
+            "🏆 ПЕРЕМОГА!",
+            "Вітаю! Ти пройшов усі три рівні Маріо Бета!",
+            [
+                {
+                    text: "🔄 Грати знову",
+                    action: function() {
+                        startGame(1);
+                    }
+                },
+                {
+                    text: "🏠 Меню",
+                    action: showMenu
+                }
+            ]
+        );
+    }
+}
+
+// =====================================
+// ЗІТКНЕННЯ
+// =====================================
+
+function intersects(a, b) {
+
+    return (
+        a.x < b.x + b.w &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.height > b.y
+    );
+}
+
+// =====================================
+// РУХОМІ ПЛАТФОРМИ
+// =====================================
+
+function updatePlatforms() {
+
+    activeLevelData.platforms.forEach(p => {
+
+        p.oldX = p.x;
+
+        if(p.type === "moving") {
+
+            p.x += p.vx;
+
+            if(p.x <= p.minX) {
+                p.x = p.minX;
+                p.vx = Math.abs(p.vx);
+            }
+
+            if(p.x + p.w >= p.maxX) {
+                p.x = p.maxX - p.w;
+                p.vx = -Math.abs(p.vx);
+            }
+        }
+    });
+
+    if(player.platform) {
+        player.x += player.platform.x - player.platform.oldX;
+    }
+}
+
+// =====================================
+// ОНОВЛЕННЯ ГРИ
+// =====================================
+
+function update() {
+
+    if(!activeLevelData || !gameRunning) return;
+
+    updatePlatforms();
+
+    const oldY = player.y;
+
+    // РУХ
+
+    if(keys.ArrowLeft || keys.KeyA) {
+        player.vx = -player.speed;
+    }
+    else if(keys.ArrowRight || keys.KeyD) {
+        player.vx = player.speed;
+    }
+    else {
+        player.vx = 0;
+    }
+
+    // СТРИБОК
+
+    if(jumpPressed && player.grounded) {
+
+        player.vy = player.jumpPower;
+        player.grounded = false;
+        player.platform = null;
+    }
+
+    jumpPressed = false;
+
+    // ГРАВІТАЦІЯ
+
+    player.vy = Math.min(player.vy + GRAVITY, MAX_FALL);
+
+    // ГОРИЗОНТАЛЬНИЙ РУХ
+
+    player.x += player.vx;
+
+    for(const p of activeLevelData.platforms) {
+
+        if(intersects(player, p)) {
+
+            if(player.vx > 0) {
+                player.x = p.x - player.width;
+            }
+            else if(player.vx < 0) {
+                player.x = p.x + p.w;
+            }
+        }
+    }
+
+    // ВЕРТИКАЛЬНИЙ РУХ
+
+    player.y += player.vy;
+
+    player.grounded = false;
+    player.platform = null;
+
+    for(const p of activeLevelData.platforms) {
+
+        if(intersects(player, p)) {
+
+            if(
+                player.vy >= 0 &&
+                oldY + player.height <= p.y + 5
+            ) {
+
+                player.y = p.y - player.height;
+                player.vy = 0;
+                player.grounded = true;
+                player.platform = p;
+            }
+
+            else if(
+                player.vy < 0 &&
+                oldY >= p.y + p.h - 5
+            ) {
+
+                player.y = p.y + p.h;
+                player.vy = 0;
+            }
+        }
+    }
+
+    // МЕЖІ
+
+    if(player.x < 0) player.x = 0;
+
+    if(player.x + player.width > canvas.width) {
+        player.x = canvas.width - player.width;
+    }
+
+    // ПАДІННЯ
+
+    if(player.y > canvas.height + 50) {
+        loseLife();
+        return;
+    }
+
+    // ШИПИ
+
+    for(const s of activeLevelData.spikes) {
+
+        if(intersects(player, s)) {
+            loseLife();
+            return;
+        }
+    }
+
+    // ВОРОГИ
+
+    for(const e of activeLevelData.enemies) {
+
+        e.x += e.vx;
+
+        if(e.x <= e.minX) {
+            e.x = e.minX;
+            e.vx = Math.abs(e.vx);
+        }
+
+        if(e.x + e.w >= e.maxX) {
+            e.x = e.maxX - e.w;
+            e.vx = -Math.abs(e.vx);
+        }
+
+        if(intersects(player, e)) {
+
+            if(
+                player.vy > 0 &&
+                oldY + player.height <= e.y + 10
+            ) {
+
+                player.y = e.y - player.height;
+                player.vy = -8;
+
+                const index = activeLevelData.enemies.indexOf(e);
+                activeLevelData.enemies.splice(index, 1);
+
+                break;
+            }
+            else {
+                loseLife();
+                return;
+            }
+        }
+    }
+
+    // ФІНІШ
+
+    if(intersects(player, activeLevelData.goal)) {
+        completeLevel();
+        return;
+    }
+}
+
+// =====================================
+// МАЛЮВАННЯ ГЕРОЯ
+// =====================================
+
+function drawPlayer() {
+
+    const x = player.x;
+    const y = player.y;
+
+    ctx.fillStyle = "#263238";
+    ctx.fillRect(x+5,y+31,9,9);
+    ctx.fillRect(x+17,y+31,9,9);
+
+    ctx.fillStyle = player.color;
+    ctx.fillRect(x+6,y+13,18,19);
+    ctx.fillRect(x,y+15,7,13);
+    ctx.fillRect(x+23,y+15,7,13);
+
+    ctx.fillStyle = "#ffcc99";
+    ctx.fillRect(x,y+26,7,5);
+    ctx.fillRect(x+23,y+26,7,5);
+
+    ctx.beginPath();
+    ctx.arc(x+15,y+8,8,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "#57351c";
+    ctx.fillRect(x+8,y+1,14,4);
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(x+11,y+6,2,2);
+    ctx.fillRect(x+18,y+6,2,2);
+}
+
+// =====================================
+// МАЛЮВАННЯ ВОРОГА
+// =====================================
+
+function drawEnemy(e) {
+
+    const x = e.x;
+    const y = e.y;
+
+    ctx.fillStyle = "#263238";
+    ctx.fillRect(x+5,y+25,8,5);
+    ctx.fillRect(x+17,y+25,8,5);
+
+    ctx.fillStyle = "#8e44ad";
+    ctx.fillRect(x+6,y+11,18,16);
+    ctx.fillRect(x,y+13,7,12);
+    ctx.fillRect(x+23,y+13,7,12);
+
+    ctx.fillStyle = "#ffcc99";
+
+    ctx.beginPath();
+    ctx.arc(x+15,y+7,8,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "#555";
+    ctx.fillRect(x+7,y,16,4);
+
+    ctx.fillStyle = "red";
+    ctx.fillRect(x+11,y+5,3,3);
+    ctx.fillRect(x+18,y+5,3,3);
+}
+
+// =====================================
+// МАЛЮВАННЯ ГРИ
+// =====================================
+
+function draw() {
+
+    if(!activeLevelData) {
+        ctx.fillStyle = "#5c94fc";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        return;
+    }
+
+    ctx.fillStyle = activeLevelData.bg;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    // ХМАРИ
+
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+
+    for(let i=0;i<5;i++) {
+
+        const x = (i*190+40)%850;
+        const y = 55+(i%2)*35;
+
+        ctx.beginPath();
+        ctx.arc(x,y,20,0,Math.PI*2);
+        ctx.arc(x+22,y-8,23,0,Math.PI*2);
+        ctx.arc(x+45,y,18,0,Math.PI*2);
+        ctx.fill();
+    }
+
+    // ПЛАТФОРМИ
+
+    activeLevelData.platforms.forEach(p => {
+
+        ctx.fillStyle = p.type === "moving"
+            ? "#f39c12"
+            : "#4cd137";
+
+        ctx.fillRect(p.x,p.y,p.w,p.h);
+
+        ctx.fillStyle = "#a3e635";
+        ctx.fillRect(p.x,p.y,p.w,4);
+    });
+
+    // ШИПИ
+
+    activeLevelData.spikes.forEach(s => {
+
+        ctx.fillStyle = "#ff3838";
+
+        const count = Math.max(1,Math.floor(s.w/20));
+
+        for(let i=0;i<count;i++) {
+
+            const sx = s.x+i*s.w/count;
+            const sw = s.w/count;
+
+            ctx.beginPath();
+            ctx.moveTo(sx,s.y+s.h);
+            ctx.lineTo(sx+sw/2,s.y);
+            ctx.lineTo(sx+sw,s.y+s.h);
+            ctx.closePath();
+            ctx.fill();
+        }
+    });
+
+    // ВОРОГИ
+
+    activeLevelData.enemies.forEach(drawEnemy);
+
+    // ПРАПОРЕЦ
+
+    const g = activeLevelData.goal;
+
+    ctx.fillStyle = "#444";
+    ctx.fillRect(g.x,g.y,5,g.h);
+
+    ctx.fillStyle = "#ffdd59";
+
+    ctx.beginPath();
+    ctx.moveTo(g.x+5,g.y);
+    ctx.lineTo(g.x+35,g.y+12);
+    ctx.lineTo(g.x+5,g.y+25);
+    ctx.closePath();
+    ctx.fill();
+
+    drawPlayer();
+}
+
+// =====================================
+// ІГРОВИЙ ЦИКЛ
+// =====================================
+
+function gameLoop() {
+
+    if(!gameRunning) return;
+
+    update();
+    draw();
+
+    if(gameRunning) {
+        requestAnimationFrame(gameLoop);
+    }
+}
+
+// =====================================
+// КЕРУВАННЯ КЛАВІАТУРОЮ
+// =====================================
+
+document.addEventListener("keydown", function(e) {
+
+    if(
+        e.code === "ArrowLeft" ||
+        e.code === "ArrowRight" ||
+        e.code === "ArrowUp" ||
+        e.code === "Space"
+    ) {
+        e.preventDefault();
+    }
+
+    keys[e.code] = true;
+
+    if(
+        e.code === "ArrowUp" ||
+        e.code === "Space" ||
+        e.code === "KeyW"
+    ) {
+        if(!e.repeat) {
+            jumpPressed = true;
+        }
+    }
+});
+
+document.addEventListener("keyup", function(e) {
+    keys[e.code] = false;
+});
+
+// =====================================
+// КНОПКИ ТЕЛЕФОНА
+// =====================================
+
+function setupMobileButton(id, key, jump = false) {
+
+    const button = document.getElementById(id);
+
+    button.addEventListener("pointerdown", function(e) {
+
+        e.preventDefault();
+
+        keys[key] = true;
+
+        if(jump) {
+            jumpPressed = true;
+        }
+
+        button.setPointerCapture(e.pointerId);
+    });
+
+    function release(e) {
+        e.preventDefault();
+        keys[key] = false;
+    }
+
+    
