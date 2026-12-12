@@ -672,3 +672,127 @@ document.querySelectorAll('#menu-screen button').forEach(button => {
 </script>
 </body>
 </html>
+
+// МАЛЮВАННЯ
+
+function drawPlayer() {
+    // ТІЛО
+    ctx.fillStyle = player.color;
+    ctx.fillRect(player.x + 7, player.y + 13, 16, 19);
+
+    // ГОЛОВА
+    ctx.fillStyle = '#ffcc99';
+    ctx.beginPath();
+    ctx.arc(player.x + 15, player.y + 8, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ОЧІ
+    ctx.fillStyle = '#000';
+    ctx.fillRect(player.x + 11, player.y + 6, 2, 2);
+    ctx.fillRect(player.x + 18, player.y + 6, 2, 2);
+
+    // РУКИ
+    ctx.fillStyle = player.color;
+    ctx.fillRect(player.x, player.y + 15, 7, 13);
+    ctx.fillRect(player.x + 23, player.y + 15, 7, 13);
+
+    // НОГИ
+    ctx.fillStyle = '#263238';
+    ctx.fillRect(player.x + 7, player.y + 32, 7, 8);
+    ctx.fillRect(player.x + 17, player.y + 32, 7, 8);
+}
+
+function drawEnemy(e) {
+    // ТІЛО
+    ctx.fillStyle = '#8e44ad';
+    ctx.fillRect(e.x + 7, e.y + 12, 16, 18);
+
+    // ГОЛОВА
+    ctx.fillStyle = '#ffcc99';
+    ctx.beginPath();
+    ctx.arc(e.x + 15, e.y + 7, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ОЧІ
+    ctx.fillStyle = '#000';
+    ctx.fillRect(e.x + 11, e.y + 5, 2, 2);
+    ctx.fillRect(e.x + 18, e.y + 5, 2, 2);
+
+    // РУКИ
+    ctx.fillStyle = '#8e44ad';
+    ctx.fillRect(e.x, e.y + 14, 7, 12);
+    ctx.fillRect(e.x + 23, e.y + 14, 7, 12);
+
+    // НОГИ
+    ctx.fillStyle = '#263238';
+    ctx.fillRect(e.x + 7, e.y + 30, 7, 8);
+    ctx.fillRect(e.x + 17, e.y + 30, 7, 8);
+
+    // МЕЧ
+    ctx.save();
+    ctx.translate(e.x + 29, e.y + 18);
+
+    // Руків'я
+    ctx.fillStyle = '#8b4513';
+    ctx.fillRect(-2, 0, 5, 12);
+
+    // Лезо
+    ctx.fillStyle = '#dfe6e9';
+    ctx.beginPath();
+    ctx.moveTo(-1, 0);
+    ctx.lineTo(3, 0);
+    ctx.lineTo(5, -22);
+    ctx.lineTo(1, -27);
+    ctx.lineTo(-2, -22);
+    ctx.closePath();
+    ctx.fill();
+
+    // Гарда
+    ctx.fillStyle = '#f1c40f';
+    ctx.fillRect(-5, -2, 11, 3);
+
+    ctx.restore();
+}
+
+function draw() {
+
+    ctx.fillStyle = activeLevelData.bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // ПЛАТФОРМИ
+    activeLevelData.platforms.forEach(p => {
+        ctx.fillStyle =
+            p.type === 'moving' ? '#f39c12' : '#4cd137';
+
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+    });
+
+    // ШИПИ
+    ctx.fillStyle = '#ff3838';
+
+    activeLevelData.spikes.forEach(s => {
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y + s.h);
+        ctx.lineTo(s.x + s.w / 2, s.y);
+        ctx.lineTo(s.x + s.w, s.y + s.h);
+        ctx.fill();
+    });
+
+    // ПРОТИВНИКИ З МЕЧАМИ
+    activeLevelData.enemies.forEach(e => {
+        drawEnemy(e);
+    });
+
+    // ФІНІШНИЙ ПРАПОР
+    ctx.fillStyle = '#ffdd59';
+
+    ctx.fillRect(
+        activeLevelData.goal.x,
+        activeLevelData.goal.y,
+        activeLevelData.goal.w,
+        activeLevelData.goal.h
+    );
+
+    // ГОЛОВНИЙ ГЕРОЙ
+    drawPlayer();
+}
