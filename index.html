@@ -890,4 +890,62 @@ ctx.fillStyle="#444";
 ctx.fillRect(g.x,g.y,5,g.h);
 
 ctx.fillStyle=currentLevel===8?"#65e85a":
-current
+
+currentLevel===9?"#a8f0ff":
+currentLevel===10?"#e4c18a":"#ffce00";
+
+ctx.beginPath();
+ctx.moveTo(g.x+5,g.y+5);
+ctx.lineTo(g.x+30,g.y+15);
+ctx.lineTo(g.x+5,g.y+27);
+ctx.closePath();
+ctx.fill();
+
+drawPlayer();
+ctx.restore();
+}
+
+function gameLoop(){
+if(!gameRunning)return;
+update();
+draw();
+if(gameRunning)requestAnimationFrame(gameLoop);
+}
+
+window.addEventListener("keydown",function(e){
+if(["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(e.code))e.preventDefault();
+keys[e.code]=true;
+if((e.code==="ArrowUp"||e.code==="Space"||e.code==="KeyW")&&!e.repeat){
+jumpPressed=true;
+}
+});
+
+window.addEventListener("keyup",function(e){
+keys[e.code]=false;
+});
+
+function bindButton(id,key){
+const button=document.getElementById(id);
+
+button.addEventListener("pointerdown",function(e){
+e.preventDefault();
+if(key==="jump")jumpPressed=true;
+else keys[key]=true;
+});
+
+function release(e){
+e.preventDefault();
+if(key!=="jump")keys[key]=false;
+}
+
+button.addEventListener("pointerup",release);
+button.addEventListener("pointercancel",release);
+button.addEventListener("lostpointercapture",release);
+}
+
+bindButton("left","left");
+bindButton("right","right");
+bindButton("jump","jump");
+
+updateLevelButtons();
+draw();
